@@ -1,0 +1,98 @@
+├── tarea2_scripts/
+│   └── #Python  
+# ESCENARIO 1: Copie exactamente este bloque para auditar  
+#Laura Camila Cita 
+sistema_activo=1 
+temperatura = 129 
+while sistema_activo:  
+    if temperatura > 130: 
+        print(f"ALERTA CRITICA: {temperatura:.2f} Parada de 
+emergencia")  
+        sistema_activo = False 
+    elif temperatura < 115: 
+        print(f"Estado:{temperatura:.2f}  Calentando autoclave")  
+        temperatura += 0.5 
+    elif temperatura >= 115 and temperatura <= 121:  
+        print(f"Estado: {temperatura:.2f} Fase estable de 
+esterilizacion")  
+        temperatura -= 0.1 
+    else:  
+        print(f"Estado: {temperatura:.2f}  Enfriamiento activo")  
+        temperatura -= 1.5
+
+└── tarea3_diccionarios/
+    └── modbus_tuf = { 
+    "0x0001": {"nombre": "Caudal instantaneo","unit": "m3/h","multiplier": 
+1.0,"modbus_type": "Holding","tipo": "REAL4","regs": 2,}, 
+    "0x0005": {   # el enunciado dice 0x03, pero en el manual la velocidad es 
+REG0005 
+        "nombre": "Velocidad del fluido","unit": "m/s","multiplier": 
+1.0,"modbus_type": "Holding","tipo": "REAL4","regs": 2,}, 
+ "0x0009": {"nombre": "Totalizador positivo","unit": "m3","multiplier": 
+1.0,"modbus_type": "Holding","tipo": "LONG","regs": 2, 
+        "fraccion_en_reg": "0x000B","multiplicador_en_reg": "0x059F",},  # REG0011: 
+parte decimal (REAL4) # REG1439: exponente n 
+} 
+MAX_CONSULTAS = 5     # control numérico: límite de iteraciones del ciclo 
+MAX_LONGITUD = 30     # control numérico: límite de caracteres por entrada 
+# Orden fijo en que se muestran los campos 
+CAMPOS = [ 
+    ("nombre", "Nombre"), 
+    ("unit", "Unidad"), 
+    ("multiplier", "Multiplicador"), 
+    ("modbus_type", "Tipo Modbus"), 
+    ("tipo", "Tipo de dato"), 
+    ("regs", "Registros que ocupa"), 
+    ("fraccion_en_reg", "Fraccion en"), 
+    ("multiplicador_en_reg", "Exponente en"), 
+] 
+def buscar_registro(entrada): 
+    """Busca por direccion hexadecimal (0x...) o por nombre (total o parcial).""" 
+    texto = entrada.strip().lower() 
+ 
+    if texto.startswith("0x"): 
+        try: 
+            valor = int(texto, 16) # "0X0005" y "0x5" dan 5 
+        except ValueError: 
+            return None, None 
+        for clave, datos in modbus_tuf.items(): 
+            if int(clave, 16) == valor: 
+                return clave, datos 
+        return None, None 
+ 
+    for clave, datos in modbus_tuf.items(): 
+        if texto in datos.get("nombre", "").lower(): 
+            return clave, datos 
+    return None, None 
+ 
+def mostrar(clave, datos): 
+    reg = int(clave, 16) 
+    print("=" * 46) 
+    print(f"  REGISTRO {clave}  (REG{reg:04d})") 
+    print("=" * 46) 
+    for campo, etiqueta in CAMPOS: 
+        print(f"  {etiqueta:<22}: {datos.get(campo, 'no aplica')}") 
+    print(f"  {'Direccion en el cable':<22}: {reg - 1}") 
+    print("=" * 46) 
+ 
+def main(): 
+    print("Consulta de registros TUF-2000M (escribe 'salir' para terminar)") 
+ 
+    for consulta in range(1, MAX_CONSULTAS + 1): 
+        entrada = input(f"[{consulta}/{MAX_CONSULTAS}] Direccion hex o nombre: 
+").strip() 
+        if entrada.lower() == "salir": 
+            print("Programa finalizado.") 
+            break 
+        if not entrada or len(entrada) > MAX_LONGITUD: 
+            print("Entrada invalida.") 
+  continue 
+        clave, datos = buscar_registro(entrada) 
+        if clave is None: 
+            print(f"'{entrada}' no esta en la tabla.") 
+        else: 
+            mostrar(clave, datos) 
+    else: 
+        print(f"Se alcanzo el limite de {MAX_CONSULTAS} consultas.") 
+ 
+main() 
